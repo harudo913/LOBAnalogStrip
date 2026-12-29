@@ -23,6 +23,9 @@ juce_add_plugin(LOBAnalogStrip
     COPY_PLUGIN_AFTER_BUILD FALSE
 )
 
+# JuceHeader.h 자동 생성
+juce_generate_juce_header(LOBAnalogStrip)
+
 target_sources(LOBAnalogStrip PRIVATE
     Source/PluginProcessor.cpp
     Source/PluginEditor.cpp
