@@ -7,7 +7,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout LOBAnalogStripAudioProcessor
 {
     using APF = juce::AudioParameterFloat; using APB = juce::AudioParameterBool; using APC = juce::AudioParameterChoice;
     juce::AudioProcessorValueTreeState::ParameterLayout p;
-    p.add (std::make_unique<APF> ("PRE_GAIN", "Preamp Gain", juce::NormalisableRange<float> (0.0f, 24.0f, 0.1f), 0.0f));
+    p.add (std::make_unique<APF> ("PRE_GAIN", "Preamp Gain", juce::NormalisableRange<float> (0.0f, 24.0f, 0.5f), 0.0f));
     p.add (std::make_unique<APB> ("PRE_BYPASS", "Preamp Bypass", false));
     for (int i = 0; i < 3; ++i)
     {
@@ -30,15 +30,15 @@ juce::AudioProcessorValueTreeState::ParameterLayout LOBAnalogStripAudioProcessor
     p.add (std::make_unique<APC> ("EQ_LOWCUT", "Low Cut", juce::StringArray { "OFF", "60 Hz", "80 Hz", "120 Hz" }, 0));
     p.add (std::make_unique<APC> ("EQ_LCSLOPE", "Low Cut Slope", juce::StringArray { "12 dB", "18 dB", "24 dB" }, 1));
     const juce::StringArray bands { "LOW", "LMID", "HMID", "HIGH", "AIR40K" };
-    for (auto band : bands)
+    const std::array<float, 5> defaults { 100.0f, 300.0f, 1500.0f, 8000.0f, 16000.0f };
+    for (int i = 0; i < bands.size(); ++i)
     {
-        p.add (std::make_unique<APF> ("EQ_" + band + "_FREQ", band + " Frequency", 20.0f, 40000.0f, band == "AIR40K" ? 40000.0f : 1000.0f));
-        p.add (std::make_unique<APF> ("EQ_" + band + "_GAIN", band + " Gain", -18.0f, 18.0f, 0.0f));
-        p.add (std::make_unique<APF> ("EQ_" + band + "_Q", band + " Q", 0.1f, 4.0f, band == "AIR40K" ? 0.15f : 0.7f));
+        const auto band = bands[i];
+        p.add (std::make_unique<APF> ("EQ_" + band + "_FREQ", band + " Frequency", juce::NormalisableRange<float> (20.0f, 20000.0f, 1.0f, 0.35f), defaults[(size_t) i]));
+        p.add (std::make_unique<APF> ("EQ_" + band + "_GAIN", band + " Gain", juce::NormalisableRange<float> (-18.0f, 18.0f, 0.5f), 0.0f));
+        p.add (std::make_unique<APF> ("EQ_" + band + "_Q", band + " Q", juce::NormalisableRange<float> (0.35f, 2.5f, 0.05f), i == 4 ? 0.25f : 0.7f));
     }
     p.add (std::make_unique<APB> ("EQ_DELTA", "EQ Delta", false));
-    p.add (std::make_unique<APB> ("DRIVE_BYPASS", "Drive Bypass", false));
-    p.add (std::make_unique<APF> ("DRIVE_AMOUNT", "Drive", 0.0f, 1.0f, 0.0f));
     p.add (std::make_unique<APB> ("OUT_BYPASS", "Output Bypass", false));
     p.add (std::make_unique<APF> ("OUT_GAIN", "Output Gain", -24.0f, 12.0f, 0.0f));
     return p;
@@ -60,6 +60,22 @@ LOBAnalogStripAudioProcessor::LOBAnalogStripAudioProcessor()
         cp.delta = parameters.getRawParameterValue (x + "DELTA"); cp.meterMode = parameters.getRawParameterValue (x + "METER");
         strip.setCompressorParams (i, cp);
     }
+    lob::EQParams eq;
+    eq.bypass = parameters.getRawParameterValue ("EQ_BYPASS");
+    eq.lowCut = parameters.getRawParameterValue ("EQ_LOWCUT");
+    eq.lowCutSlope = parameters.getRawParameterValue ("EQ_LCSLOPE");
+    const juce::StringArray eqBands { "LOW", "LMID", "HMID", "HIGH", "AIR40K" };
+    for (int i = 0; i < eqBands.size(); ++i)
+    {
+        eq.frequency[(size_t) i] = parameters.getRawParameterValue ("EQ_" + eqBands[i] + "_FREQ");
+        eq.gain[(size_t) i] = parameters.getRawParameterValue ("EQ_" + eqBands[i] + "_GAIN");
+        eq.q[(size_t) i] = parameters.getRawParameterValue ("EQ_" + eqBands[i] + "_Q");
+    }
+    strip.setEQParams (eq);
+    lob::OutputParams out;
+    out.bypass = parameters.getRawParameterValue ("OUT_BYPASS");
+    out.gain = parameters.getRawParameterValue ("OUT_GAIN");
+    strip.setOutputParams (out);
 }
 void LOBAnalogStripAudioProcessor::prepareToPlay (double sr, int block) { strip.prepare (sr, block, getTotalNumOutputChannels()); }
 void LOBAnalogStripAudioProcessor::releaseResources() { strip.reset(); }

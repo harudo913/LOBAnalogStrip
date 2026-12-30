@@ -12,6 +12,22 @@ enum class CompressorModel : int { fet1176 = 0, opticalLA2A = 1, bluey = 2 };
 enum class MeterMode : int { input = 0, output = 1, gainReduction = 2 };
 enum class Module : int { preamp = 0, comp1, comp2, comp3, eq, drive, output, count };
 
+struct EQParams
+{
+    std::atomic<float>* bypass = nullptr;
+    std::atomic<float>* lowCut = nullptr;
+    std::atomic<float>* lowCutSlope = nullptr;
+    std::array<std::atomic<float>*, 5> frequency {};
+    std::array<std::atomic<float>*, 5> gain {};
+    std::array<std::atomic<float>*, 5> q {};
+};
+
+struct OutputParams
+{
+    std::atomic<float>* bypass = nullptr;
+    std::atomic<float>* gain = nullptr;
+};
+
 struct CompressorParams
 {
     std::atomic<float>* bypass = nullptr;
@@ -36,6 +52,8 @@ public:
     void reset();
     void process (juce::AudioBuffer<float>& buffer);
     void setCompressorParams (int slot, const CompressorParams& params);
+    void setEQParams (const EQParams& params) { eqParams = params; }
+    void setOutputParams (const OutputParams& params) { outputParams = params; }
 
     // UI 미터가 읽는 선형 진폭/GR 값 (스레드 간 안전한 atomic)
     float getCompressorInputMeter (int slot) const noexcept;
@@ -57,10 +75,14 @@ private:
     void processEQ (juce::AudioBuffer<float>&);
     float read (std::atomic<float>* p, float fallback) const noexcept;
     void updateMeter (std::atomic<float>& target, float value) noexcept;
+    void updateEQCoefficients();
+    void processEQ (juce::AudioBuffer<float>&);
 
     double sr = 44100.0;
     int numChannels = 2;
     std::array<CompressorParams, compressorCount> compParams {};
+    EQParams eqParams;
+    OutputParams outputParams;
     std::array<CompressorState, compressorCount> compStates {};
 
     juce::dsp::IIR::Filter<float> lowCutL, lowCutR;
@@ -74,5 +96,7 @@ private:
     std::atomic<float> compIn[compressorCount] {}, compOut[compressorCount] {}, compGR[compressorCount] {};
     std::atomic<float> outputMeter { 0.0f };
     juce::AudioBuffer<float> stageDry, stageWet;
+    std::array<juce::dsp::IIR::Filter<float>, 2> eqLowCut, eqLow, eqLowMid, eqHighMid, eqHigh, eqAir;
+    std::atomic<float> eqInputMeter { 0.0f }, eqOutputMeter { 0.0f };
 };
 }

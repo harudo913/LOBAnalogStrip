@@ -43,9 +43,6 @@ private:
     std::array<std::array<juce::Slider, 3>, 5> eqKnobs;
     std::array<std::array<juce::Label, 3>, 5> eqLabels;
 
-    juce::ToggleButton driveBypass { "BYPASS" };
-    juce::Slider driveAmount;
-    juce::Label driveLabel;
     juce::ToggleButton outBypass { "BYPASS" };
     juce::Slider outGain;
     juce::Label outLabel;

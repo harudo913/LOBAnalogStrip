@@ -15,19 +15,19 @@ juce::String compId (int slot, const juce::String& suffix)
 LOBAnalogStripAudioProcessorEditor::LOBAnalogStripAudioProcessorEditor (LOBAnalogStripAudioProcessor& p)
     : AudioProcessorEditor (&p), audioProcessor (p)
 {
-    setSize (1040, 1160);
+    setSize (960, 1040);
     setResizable (true, true);
-    setResizeLimits (820, 900, 1500, 1500);
+    setResizeLimits (900, 980, 1200, 1300);
 
     title.setText ("LOB  /  ANALOG STRIP", juce::dontSendNotification);
     title.setFont (juce::Font (juce::FontOptions (27.0f, juce::Font::bold)));
     title.setColour (juce::Label::textColourId, text);
     addAndMakeVisible (title);
-    subtitle.setText ("ANALOG CHANNEL PROCESSOR     •     BUILD 0.2", juce::dontSendNotification);
+    subtitle.setText ("ANALOG CHANNEL PROCESSOR     •     BUILD 0.3", juce::dontSendNotification);
     subtitle.setFont (juce::Font (juce::FontOptions (11.0f)));
     subtitle.setColour (juce::Label::textColourId, muted);
     addAndMakeVisible (subtitle);
-    footer.setText ("LOB SOUND  /  CONTROL SURFACE 0.2  /  DSP DEVELOPMENT IN PROGRESS", juce::dontSendNotification);
+    footer.setText ("LOB SOUND  /  CONTROL SURFACE 0.3  /  DSP DEVELOPMENT IN PROGRESS", juce::dontSendNotification);
     footer.setFont (juce::Font (juce::FontOptions (10.0f)));
     footer.setColour (juce::Label::textColourId, muted);
     addAndMakeVisible (footer);
@@ -101,12 +101,6 @@ LOBAnalogStripAudioProcessorEditor::LOBAnalogStripAudioProcessorEditor (LOBAnalo
         }
     }
 
-    styleButton (driveBypass); addAndMakeVisible (driveBypass);
-    styleSlider (driveAmount, " %"); addAndMakeVisible (driveAmount);
-    driveLabel.setText ("DRIVE", juce::dontSendNotification); addAndMakeVisible (driveLabel);
-    addButton (driveBypass, "DRIVE_BYPASS", buttonAttachments);
-    addSlider (driveAmount, "DRIVE_AMOUNT", "DRIVE", sliderAttachments);
-
     styleButton (outBypass); addAndMakeVisible (outBypass);
     styleSlider (outGain, " dB"); addAndMakeVisible (outGain);
     outLabel.setText ("OUTPUT GAIN", juce::dontSendNotification); addAndMakeVisible (outLabel);
@@ -117,7 +111,10 @@ LOBAnalogStripAudioProcessorEditor::LOBAnalogStripAudioProcessorEditor (LOBAnalo
 void LOBAnalogStripAudioProcessorEditor::styleSlider (juce::Slider& s, const juce::String& suffix)
 {
     s.setSliderStyle (juce::Slider::RotaryHorizontalVerticalDrag);
-    s.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 76, 18);
+    s.setVelocityBasedMode (true);
+    s.setVelocityModeParameters (0.25, 1, 0.0, false);
+    s.setMouseDragSensitivity (220);
+    s.setTextBoxStyle (juce::Slider::TextBoxBelow, false, 66, 16);
     s.setTextValueSuffix (suffix);
     s.setColour (juce::Slider::rotarySliderFillColourId, juce::Colour (0xffc1c5c6));
     s.setColour (juce::Slider::rotarySliderOutlineColourId, juce::Colour (0xff555c60));
@@ -163,36 +160,35 @@ void LOBAnalogStripAudioProcessorEditor::paint (juce::Graphics& g)
     g.setColour (juce::Colour (0xff090a0b)); g.drawRoundedRectangle (getLocalBounds().toFloat().reduced (10.0f), 8.0f, 1.0f);
     const int x = 22, w = getWidth() - 44;
     int y = 96;
-    drawModule (g, { x, y, w, 112 }, "01   TUBE PREAMP", true); y += 120;
-    for (int i = 0; i < 3; ++i) { drawModule (g, { x, y, w, 142 }, "0" + juce::String (i + 2) + "   COMPRESSOR " + juce::String (i + 1), true); y += 150; }
-    drawModule (g, { x, y, w, 190 }, "05   ANALOG EQ  /  NEVE STYLE", true); y += 198;
-    drawModule (g, { x, y, w, 112 }, "06   ANALOG DRIVE", true); y += 120;
-    drawModule (g, { x, y, w, 112 }, "07   OUTPUT", true);
+    drawModule (g, { x, y, w, 100 }, "01   TUBE PREAMP", true); y += 108;
+    for (int i = 0; i < 3; ++i) { drawModule (g, { x, y, w, 132 }, "0" + juce::String (i + 2) + "   COMPRESSOR " + juce::String (i + 1), true); y += 140; }
+    drawModule (g, { x, y, w, 176 }, "05   ANALOG EQ  /  LOB FOUR-BAND", true); y += 184;
+    drawModule (g, { x, y, w, 100 }, "06   OUTPUT  /  METER", true);
 }
 void LOBAnalogStripAudioProcessorEditor::resized()
 {
     const int w = getWidth();
     title.setBounds (26, 18, w - 52, 36); subtitle.setBounds (28, 55, w - 56, 20);
     int y = 96; const int right = w - 48;
-    preBypass.setBounds (right - 100, y + 42, 88, 26);
-    preGain.setBounds (145, y + 34, 115, 72); preGainLabel.setBounds (145, y + 30, 115, 14); y += 120;
+    preBypass.setBounds (right - 100, y + 36, 88, 24);
+    preGain.setBounds (145, y + 28, 105, 66); preGainLabel.setBounds (145, y + 24, 105, 14); y += 108;
 
     for (int s = 0; s < 3; ++s)
     {
         compBypass[(size_t) s].setBounds (right - 95, y + 5, 85, 24);
         compModel[(size_t) s].setBounds (145, y + 5, 145, 25);
         compMeter[(size_t) s].setBounds (right - 190, y + 5, 85, 25);
-        const int startX = 145, gap = juce::jmax (105, (w - 330) / 6);
+        const int startX = 130, gap = juce::jmax (100, (w - 300) / 6);
         for (int k = 0; k < 6; ++k)
         {
             const int xx = startX + k * gap;
             compLabels[(size_t) s][(size_t) k].setBounds (xx, y + 37, 82, 14);
-            compKnobs[(size_t) s][(size_t) k].setBounds (xx, y + 47, 82, 86);
+            compKnobs[(size_t) s][(size_t) k].setBounds (xx, y + 43, 76, 80);
         }
         compMode[(size_t) s].setBounds (310, y + 5, 66, 24);
         compAll[(size_t) s].setBounds (382, y + 5, 72, 24);
         compDelta[(size_t) s].setBounds (460, y + 5, 76, 24);
-        y += 150;
+        y += 140;
     }
     eqBypass.setBounds (right - 95, y + 4, 85, 24);
     eqModel.setBounds (145, y + 4, 100, 25); eqLowCut.setBounds (255, y + 4, 125, 25); eqSlope.setBounds (390, y + 4, 85, 25);
@@ -207,8 +203,7 @@ void LOBAnalogStripAudioProcessorEditor::resized()
             eqKnobs[(size_t) b][(size_t) k].setBounds (bx + k * (bandWidth / 3), y + 55, bandWidth / 3, 90);
         }
     }
-    y += 198;
-    driveBypass.setBounds (right - 100, y + 42, 88, 26); driveLabel.setBounds (145, y + 30, 120, 14); driveAmount.setBounds (145, y + 43, 120, 65); y += 120;
-    outBypass.setBounds (right - 100, y + 42, 88, 26); outLabel.setBounds (145, y + 30, 120, 14); outGain.setBounds (145, y + 43, 120, 65);
+    y += 184;
+    outBypass.setBounds (right - 100, y + 36, 88, 24); outLabel.setBounds (145, y + 24, 120, 14); outGain.setBounds (145, y + 38, 110, 58);
     footer.setBounds (24, getHeight() - 28, w - 48, 16);
 }
